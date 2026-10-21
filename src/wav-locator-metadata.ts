@@ -1,4 +1,4 @@
-type RiffChunk = {
+export type RiffChunk = {
   id: string;
   data: any;
 };
@@ -19,7 +19,7 @@ function readAscii(buffer: any, start: number, end: number) {
   return buffer.toString("ascii", start, end);
 }
 
-function parseChunks(buffer: any) {
+export function parseChunks(buffer: any) {
   if (readAscii(buffer, 0, 4) !== "RIFF" || readAscii(buffer, 8, 12) !== "WAVE") {
     throw new Error("The rendered file is not a RIFF/WAVE file.");
   }
@@ -70,7 +70,7 @@ function writePaddedAscii(buffer: any, text: string, offset: number, length: num
   buffer.write(text.slice(0, length), offset, "ascii");
 }
 
-function makeChunk(id: string, data: any) {
+export function makeChunk(id: string, data: any) {
   const needsPad = data.length % 2;
   const chunk = Buffer.alloc(8 + data.length + needsPad);
   chunk.write(id, 0, "ascii");

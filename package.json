@@ -7,7 +7,8 @@
     "build": "tsc --noEmit && tsx build.ts",
     "build:production": "tsc --noEmit && tsx build.ts --production",
     "package": "npm run build:production && extensions-cli package -o locator-metadata-wav-exporter.ablx",
-    "start": "tsx build.ts && extensions-cli run"
+    "start": "tsx build.ts && extensions-cli run",
+    "test": "node --import tsx --test tests/*.test.ts"
   },
   "dependencies": {
     "@ableton-extensions/sdk": "file:vendor/ableton-extensions-sdk-1.0.0-beta.0.tgz"

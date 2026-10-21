@@ -10,6 +10,9 @@ import * as fs from "node:fs/promises";
 import * as path from "node:path";
 import { addLocatorMetadataToWav, readWavInfo } from "./wav-locator-metadata.js";
 
+import exportDialog from "./export-dialog.html";
+import { convertWav, parseExportSettings } from "./audio-export.js";
+
 const API_VERSION = "1.0.0";
 const COMMAND_ID = "locator-metadata-wav-exporter.render";
 const MENU_TITLE = "Export WAV With Locators";
@@ -58,7 +61,7 @@ function getLocatorsInSelection(context: ReturnType<typeof initialize>, selectio
     .filter(
       (cuePoint) =>
         cuePoint.time >= selection.time_selection_start &&
-        cuePoint.time <= selection.time_selection_end,
+        cuePoint.time < selection.time_selection_end,
     )
     .sort((a, b) => a.time - b.time);
 
@@ -83,6 +86,17 @@ export function activate(activation: ActivationContext) {
       const track = getSelectedAudioTrack(context, selection);
       const locators = getLocatorsInSelection(context, selection);
 
+      const result = await context.ui.showModalDialog(
+        `data:text/html,${encodeURIComponent(exportDialog)}`, 500, 480,
+      );
+      if (!result) return;
+      const settings = parseExportSettings(JSON.parse(result));
+      if (!settings) return;
+      // Capture values before asynchronous rendering so later edits cannot move markers.
+      const tempo = context.application.song.tempo;
+      const locatorSnapshot = locators.map(locator => ({ time: locator.time, name: locator.name }));
+      const trackName = track.name || "render";
+
       const outputPath = await context.ui.withinProgressDialog(
         "Rendering WAV with locators...",
         { progress: 0 },
@@ -95,24 +109,31 @@ export function activate(activation: ActivationContext) {
           );
           signal.throwIfAborted();
 
-          await update("Writing locator metadata...", 65);
+          await update("Converting audio format...", 35);
           const wavBuffer = await fs.readFile(renderedPath);
-          const wavInfo = readWavInfo(wavBuffer);
-          const locatorMetadata = locators.map((locator, index) => ({
+          const converted = await convertWav(wavBuffer, settings, signal,
+            async fraction => { await update("Converting audio format...", 35 + fraction * 50); });
+          if (converted.clippedSamples > 0) {
+            console.warn(`${converted.clippedSamples} sample(s) clipped during integer PCM export.`);
+          }
+          await update("Writing locator metadata...", 90);
+          const wavInfo = readWavInfo(converted.buffer);
+          const locatorMetadata = locatorSnapshot.map((locator, index) => ({
             id: index + 1,
-            sampleOffset: beatToSample(
+            sampleOffset: Math.min(wavInfo.dataFrames - 1, beatToSample(
               locator.time,
               selection.time_selection_start,
-              context.application.song.tempo,
+              tempo,
               wavInfo.sampleRate,
-            ),
+            )),
             name: locator.name || `Locator ${index + 1}`,
           }));
-          const locatorWav = addLocatorMetadataToWav(wavBuffer, locatorMetadata);
-          const outputName = `${track.name || "render"}-locators.wav`.replace(/[/:]/g, "-");
+          const locatorWav = addLocatorMetadataToWav(converted.buffer, locatorMetadata);
+          const outputName = `${trackName}-locators.wav`.replace(/[/:]/g, "-");
           const outputDirectory =
             context.environment.storageDirectory ?? context.environment.tempDirectory!;
           const outputPath = path.join(outputDirectory, outputName);
+          signal.throwIfAborted();
           await fs.writeFile(outputPath, locatorWav);
           await update("Done", 100);
           return outputPath;

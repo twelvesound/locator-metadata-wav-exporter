@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>WAV書き出し設定</title>
+<style>
+* { box-sizing: border-box; }
+body { margin: 0; padding: 24px; background: #353535; color: #ededed; font: 14px system-ui, sans-serif; }
+h1 { margin: 0 0 22px; font-size: 19px; }
+label { display: grid; grid-template-columns: 145px 1fr; align-items: center; margin: 16px 0; }
+select, button { font: inherit; color: inherit; background: #222; border: 1px solid #777; padding: 8px; border-radius: 4px; }
+select { width: 100%; }
+select:disabled { opacity: .45; }
+p { font-size: 12px; line-height: 1.6; color: #ccc; }
+.buttons { display: flex; gap: 12px; justify-content: flex-end; margin-top: 24px; }
+button { cursor: pointer; padding: 9px 18px; }
+button[type=submit] { background: #f5a14b; color: #171717; border-color: #f5a14b; }
+:focus-visible { outline: 2px solid #f5a14b; outline-offset: 3px; }
+</style>
+</head>
+<body>
+<h1>WAV書き出し設定</h1>
+<form id="settings">
+<label for="sample-rate">サンプルレート<select id="sample-rate">
+<option value="44100">44.1 kHz</option><option value="48000" selected>48 kHz</option>
+<option value="88200">88.2 kHz</option><option value="96000">96 kHz</option>
+<option value="176400">176.4 kHz</option><option value="192000">192 kHz</option>
+</select></label>
+<label for="bit-depth">ビット深度<select id="bit-depth">
+<option value="16">16 bit PCM</option><option value="24" selected>24 bit PCM</option>
+<option value="32">32 bit float</option>
+</select></label>
+<label for="dither">ディザ<select id="dither">
+<option value="off" selected>無し</option><option value="on">有り（TPDF）</option>
+</select></label>
+<label for="channels">チャンネル<select id="channels">
+<option value="1">モノラル</option><option value="2" selected>ステレオ</option>
+</select></label>
+<p>モノラル化：L × 50% ＋ R × 50%<br>モノラルからステレオへ：同じ音を左右に配置<br>32 bit float ではディザを適用しません。</p>
+<div class="buttons"><button type="button" id="cancel">キャンセル</button><button type="submit">書き出す</button></div>
+</form>
+<script>
+function closeWithResult(value) {
+  const message = { method: 'close_and_send', params: [JSON.stringify(value)] };
+  if (window.webkit && window.webkit.messageHandlers && window.webkit.messageHandlers.live) {
+    window.webkit.messageHandlers.live.postMessage(message);
+  } else if (window.chrome && window.chrome.webview) {
+    window.chrome.webview.postMessage(message);
+  }
+}
+const depth = document.getElementById('bit-depth');
+const dither = document.getElementById('dither');
+depth.addEventListener('change', () => { dither.disabled = depth.value === '32'; });
+document.getElementById('settings').addEventListener('submit', event => {
+  event.preventDefault();
+  closeWithResult({ sampleRate: Number(document.getElementById('sample-rate').value),
+    bitDepth: Number(depth.value), channels: Number(document.getElementById('channels').value),
+    dither: depth.value !== '32' && dither.value === 'on' });
+});
+document.getElementById('cancel').addEventListener('click', () => closeWithResult(null));
+document.addEventListener('keydown', event => { if (event.key === 'Escape') closeWithResult(null); });
+document.getElementById('sample-rate').focus();
+</script>
+</body>
+</html>
