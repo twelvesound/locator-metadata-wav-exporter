@@ -2,7 +2,7 @@ declare const Buffer: any;
 
 declare module "node:fs/promises" {
   export function readFile(path: string): Promise<any>;
-  export function writeFile(path: string, data: any): Promise<void>;
+  export function writeFile(path: string, data: any, options?: {flag: string}): Promise<void>;
 }
 
 declare module "node:path" {

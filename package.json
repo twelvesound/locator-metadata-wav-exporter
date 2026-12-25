@@ -1,17 +1,18 @@
 {
   "name": "locator-metadata-wav-exporter",
-  "version": "0.1.0",
+  "version": "0.3.0",
   "type": "module",
   "main": "dist/extension.js",
   "scripts": {
+    "test": "tsx --test test/*.test.ts",
     "build": "tsc --noEmit && tsx build.ts",
     "build:production": "tsc --noEmit && tsx build.ts --production",
-    "package": "npm run build:production && extensions-cli package -o locator-metadata-wav-exporter.ablx",
-    "start": "tsx build.ts && extensions-cli run",
-    "test": "node --import tsx --test tests/*.test.ts"
+    "package": "npm run build:production && extensions-cli package -o locator-metadata-wav-exporter-0.3.0.ablx -i THIRD_PARTY_LICENSES",
+    "start": "tsx build.ts && extensions-cli run"
   },
   "dependencies": {
-    "@ableton-extensions/sdk": "file:vendor/ableton-extensions-sdk-1.0.0-beta.0.tgz"
+    "@ableton-extensions/sdk": "file:vendor/ableton-extensions-sdk-1.0.0-beta.0.tgz",
+    "@alexanderolsen/libsamplerate-js": "2.1.2"
   },
   "devDependencies": {
     "@ableton-extensions/cli": "file:vendor/ableton-extensions-cli-1.0.0-beta.0.tgz",

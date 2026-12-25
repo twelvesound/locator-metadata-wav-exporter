@@ -1,5 +1,6 @@
 node_modules/
 dist/
+.npm-cache/
 *.ablx
 *.log
 .DS_Store
